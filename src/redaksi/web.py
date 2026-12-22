@@ -1,18 +1,23 @@
 """Web UI lokal: `redaksi web`. Semua proses di mesin sendiri, tanpa upload ke internet."""
+
 from __future__ import annotations
 
 import base64
+import contextlib
 import json
 import re
+import tempfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 
-from . import __version__, fields as F
+from . import __version__
+from . import fields as F
 from .detect import OcrUnavailable
 from .redact import redact_image_bytes
 
 MAX_BODY = 25 * 1024 * 1024  # 25 MB
 
-PAGE = """<!doctype html>
+PAGE = r"""<!doctype html>
 <html lang="id">
 <head>
 <meta charset="utf-8">
@@ -208,13 +213,13 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
-        try:
+        with contextlib.suppress(BrokenPipeError):  # pragma: no cover
             self.wfile.write(body)
-        except BrokenPipeError:  # pragma: no cover
-            pass
 
     def _json(self, status: int, obj: dict) -> None:
-        self._send(status, json.dumps(obj, ensure_ascii=False).encode("utf-8"), "application/json; charset=utf-8")
+        self._send(
+            status, json.dumps(obj, ensure_ascii=False).encode("utf-8"), "application/json; charset=utf-8"
+        )
 
     # ---------- routes ----------
     def do_GET(self):
@@ -223,17 +228,17 @@ class Handler(BaseHTTPRequestHandler):
             html = PAGE.replace("__VERSION__", __version__).encode("utf-8")
             self._send(200, html, "text/html; charset=utf-8")
         elif path == "/api/fields":
-            self._json(200, {"fields": list(F.FIELD_ORDER), "presets": F.PRESETS, "descriptions": F.FIELD_DESCRIPTIONS})
+            self._json(
+                200,
+                {"fields": list(F.FIELD_ORDER), "presets": F.PRESETS, "descriptions": F.FIELD_DESCRIPTIONS},
+            )
         elif path == "/api/contoh":
-            import tempfile
-
             from .contoh import draw_ktp
 
-            tmp = tempfile.NamedTemporaryFile(suffix=".png", delete=False)
-            tmp.close()
-            draw_ktp(tmp.name)
-            with open(tmp.name, "rb") as fh:
-                data = fh.read()
+            with tempfile.TemporaryDirectory(prefix="redaksi-contoh-") as td:
+                img_path = Path(td) / "ktp.png"
+                draw_ktp(img_path)
+                data = img_path.read_bytes()
             self._send(200, data, "image/png")
         else:
             self._json(404, {"ok": False, "error": "tidak ditemukan"})
@@ -246,7 +251,9 @@ class Handler(BaseHTTPRequestHandler):
         try:
             length = int(self.headers.get("Content-Length") or 0)
             if length <= 0 or length > MAX_BODY:
-                self._json(413 if length > MAX_BODY else 400, {"ok": False, "error": "ukuran gambar tidak didukung"})
+                self._json(
+                    413 if length > MAX_BODY else 400, {"ok": False, "error": "ukuran gambar tidak didukung"}
+                )
                 return
             payload = json.loads(self.rfile.read(length).decode("utf-8"))
             image = payload.get("image") or ""
@@ -260,8 +267,12 @@ class Handler(BaseHTTPRequestHandler):
             foto = payload.get("foto", True)
 
             out, report = redact_image_bytes(
-                raw, sensor=sensor, keep=keep, preset=preset,
-                foto=bool(foto), fill_mode=fill,
+                raw,
+                sensor=sensor,
+                keep=keep,
+                preset=preset,
+                foto=bool(foto),
+                fill_mode=fill,
             )
             self._json(200, {"ok": True, "image": "data:image/jpeg;base64," + _b64(out), "report": report})
         except (ValueError, OcrUnavailable) as exc:

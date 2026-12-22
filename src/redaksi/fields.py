@@ -2,6 +2,7 @@
 
 Semua nama field memakai huruf kecil dengan garis bawah, supaya mudah diketik di CLI.
 """
+
 from __future__ import annotations
 
 import re
@@ -102,7 +103,7 @@ def label_at_start(text: str) -> tuple[str, str] | None:
         if t == lbl:
             return field, ""
         if t.startswith(lbl + ":") or t.startswith(lbl + " "):
-            rest = t[len(lbl):].lstrip(" :").strip()
+            rest = t[len(lbl) :].lstrip(" :").strip()
             return field, rest
     return None
 

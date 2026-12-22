@@ -1,7 +1,9 @@
 """CLI redaksi."""
+
 from __future__ import annotations
 
 import argparse
+import contextlib
 import csv
 import json
 import sys
@@ -25,8 +27,15 @@ HELP_EPILOG = """Contoh:
 """
 
 CSV_COLUMNS = [
-    "source", "output", "written", "redacted", "not_found", "ocr_boxes",
-    "rotated", "fill", "backend",
+    "source",
+    "output",
+    "written",
+    "redacted",
+    "not_found",
+    "ocr_boxes",
+    "rotated",
+    "fill",
+    "backend",
 ]
 
 
@@ -46,8 +55,12 @@ def build_parser() -> argparse.ArgumentParser:
     k.add_argument("--sensor", help="daftar field yang disensor, pisah koma: nik,nama,alamat")
     k.add_argument("--biarkan", help="daftar field yang TIDAK disensor: nama,foto")
     k.add_argument("--preset", choices=sorted(F.PRESETS), default="semua", help="default: semua")
-    k.add_argument("--manual", action="append", metavar="X0,Y0,X1,Y1",
-                   help="kotak manual yang selalu ditutup (boleh berulang; tanpa OCR)")
+    k.add_argument(
+        "--manual",
+        action="append",
+        metavar="X0,Y0,X1,Y1",
+        help="kotak manual yang selalu ditutup (boleh berulang; tanpa OCR)",
+    )
     k.add_argument("--no-foto", action="store_true", help="jangan sentuh area foto")
     k.add_argument("--fill", choices=FILL_MODES, default="hitam", help="cara menutup: hitam atau mosaik")
     k.add_argument("--no-rotate", action="store_true", help="jangan coba orientasi lain saat OCR sedikit")
@@ -66,7 +79,9 @@ def build_parser() -> argparse.ArgumentParser:
     w.add_argument("--port", type=int, default=8000, help="default 8000")
 
     c = sub.add_parser("contoh", help="tulis KTP sintetis untuk mencoba")
-    c.add_argument("out", nargs="?", default="ktp-sintetis.png", help="path tujuan (default ktp-sintetis.png)")
+    c.add_argument(
+        "out", nargs="?", default="ktp-sintetis.png", help="path tujuan (default ktp-sintetis.png)"
+    )
 
     k.set_defaults(func=_ktp)
     f.set_defaults(func=_fields)
@@ -77,10 +92,13 @@ def build_parser() -> argparse.ArgumentParser:
 
 def _fields(a) -> int:
     if a.json:
-        print(json.dumps(
-            {"fields": list(F.FIELD_ORDER), "presets": F.PRESETS, "descriptions": F.FIELD_DESCRIPTIONS},
-            ensure_ascii=False, indent=2,
-        ))
+        print(
+            json.dumps(
+                {"fields": list(F.FIELD_ORDER), "presets": F.PRESETS, "descriptions": F.FIELD_DESCRIPTIONS},
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
         return 0
     print("Field yang dikenali:")
     for name in F.FIELD_ORDER:
@@ -161,17 +179,19 @@ def _ktp(a) -> int:
             if res.manual:
                 print(f"  kotak manual : {len(res.manual)}")
 
-        rows.append({
-            "source": res.source,
-            "output": res.output,
-            "written": "no" if a.dry_run else "yes",
-            "redacted": ";".join(res.redacted.keys()),
-            "not_found": ";".join(res.not_found),
-            "ocr_boxes": res.report.get("ocr_boxes", 0),
-            "rotated": res.report.get("rotated", 0),
-            "fill": a.fill,
-            "backend": res.backend,
-        })
+        rows.append(
+            {
+                "source": res.source,
+                "output": res.output,
+                "written": "no" if a.dry_run else "yes",
+                "redacted": ";".join(res.redacted.keys()),
+                "not_found": ";".join(res.not_found),
+                "ocr_boxes": res.report.get("ocr_boxes", 0),
+                "rotated": res.report.get("rotated", 0),
+                "fill": a.fill,
+                "backend": res.backend,
+            }
+        )
 
     if a.report_csv:
         rp = Path(a.report_csv)
@@ -185,7 +205,13 @@ def _ktp(a) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    return args.func(args) or 0
+    try:
+        return args.func(args) or 0
+    except BrokenPipeError:
+        # mis. `redaksi fields | head`: keluar tenang tanpa traceback
+        with contextlib.suppress(Exception):
+            sys.stdout.close()
+        return 0
 
 
 if __name__ == "__main__":

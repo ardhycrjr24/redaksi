@@ -1,12 +1,14 @@
 """Deteksi kotak teks (OCR) dan klasifikasi field KTP."""
+
 from __future__ import annotations
 
-from dataclasses import dataclass, field as dc_field
+from dataclasses import dataclass
+from dataclasses import field as dc_field
 from statistics import median
 
 from PIL import Image
 
-from .fields import FIELD_ORDER, labels_in_text, label_at_start, looks_like_nik
+from .fields import FIELD_ORDER, label_at_start, labels_in_text, looks_like_nik
 
 
 @dataclass
@@ -37,7 +39,14 @@ class Box:
         return (self.y0 + self.y1) / 2
 
     def as_dict(self) -> dict:
-        return {"x0": self.x0, "y0": self.y0, "x1": self.x1, "y1": self.y1, "text": self.text, "conf": self.conf}
+        return {
+            "x0": self.x0,
+            "y0": self.y0,
+            "x1": self.x1,
+            "y1": self.y1,
+            "text": self.text,
+            "conf": self.conf,
+        }
 
 
 class OcrUnavailable(RuntimeError):
@@ -49,8 +58,8 @@ def _rapidocr_boxes(image: Image.Image) -> list[Box]:
         from rapidocr_onnxruntime import RapidOCR  # type: ignore
     except Exception as exc:  # pragma: no cover - tergantung lingkungan
         raise OcrUnavailable(
-            "OCR belum terpasang. Jalankan: pip install \"redaksi[ocr]\" "
-            "(atau pakai --manual x0,y0,x1,y1). Detail: %s" % exc
+            'OCR belum terpasang. Jalankan: pip install "redaksi[ocr]" '
+            f"(atau pakai --manual x0,y0,x1,y1). Detail: {exc}"
         ) from exc
 
     import numpy as np  # rapidocr sudah butuh numpy
@@ -75,6 +84,7 @@ def ocr_boxes(image: Image.Image, backend: str = "auto") -> list[Box]:
 
 
 # ---------- pengelompokan baris ----------
+
 
 def group_rows(boxes: list[Box]) -> list[list[Box]]:
     """Kelompokkan kotak ke baris berdasarkan tumpang tindih vertikal, lalu urutkan kiri ke kanan."""
@@ -162,6 +172,7 @@ def classify(boxes: list[Box]) -> Classification:
 
 # ---------- area foto (heuristik) ----------
 
+
 def _largest_block(mask: list[list[bool]], min_area: int):
     """Komponen 4-tetangga terbesar di sebuah mask. Kembalikan (area, x0, y0, x1, y1) atau None."""
     if not mask or not mask[0]:
@@ -232,8 +243,12 @@ def detect_foto_box(image: Image.Image) -> Box | None:
 
     scale_x, scale_y = w / sw, h / sh
     return Box(
-        int(x0 * scale_x), int(y0 * scale_y), int(x1 * scale_x), int(y1 * scale_y),
-        text="(foto)", conf=0.5,
+        int(x0 * scale_x),
+        int(y0 * scale_y),
+        int(x1 * scale_x),
+        int(y1 * scale_y),
+        text="(foto)",
+        conf=0.5,
     )
 
 

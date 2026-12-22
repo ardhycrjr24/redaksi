@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/ardhyxtvalor24/redaksi/actions/workflows/ci.yml/badge.svg)](https://github.com/ardhyxtvalor24/redaksi/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Python](https://img.shields.io/badge/python-3.9%20%7C%203.11%20%7C%203.13-blue.svg)](#pasang)
+[![Security Policy](https://img.shields.io/badge/security-policy-green.svg)](SECURITY.md)
 
 Tutup data pribadi di foto KTP (NIK, nama, alamat, dan lainnya) sebelum fotonya dikirim ke
 orang lain. Jalan **offline** di komputermu: foto tidak diunggah ke mana pun.
@@ -162,6 +164,14 @@ preset, menekan **Sensor**, melihat hasil sebelum/sesudah, lalu mengunduh. Ada j
   satunya ikut menutup keduanya (issue #8).
 - PDF: tiap halaman dirasterisasi 200 DPI (teks hasil jadi gambar, bukan teks yang bisa
   diseleksi).
+
+## Keamanan & privasi
+
+- Tidak ada jaringan yang dipakai saat memproses gambar: tidak ada unggahan, tidak ada telemetri.
+- Metadata EXIF (termasuk lokasi GPS) dihapus dari setiap hasil.
+- `redaksi web` hanya mendengarkan di `127.0.0.1`.
+- Laporkan celah keamanan lewat [SECURITY.md](SECURITY.md) (jangan buka issue publik, dan
+  jangan pernah menempel foto KTP asli).
 
 ## Kontribusi
 

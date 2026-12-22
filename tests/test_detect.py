@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from ktp_fixture import FOTO, draw_ktp, fake_ocr_boxes  # noqa: E402
 
-from redaksi.detect import Box, Classification, classify, detect_foto_box, group_rows  # noqa: E402
+from redaksi.detect import Box, classify, detect_foto_box, group_rows  # noqa: E402
 
 
 class TestClassify(unittest.TestCase):
@@ -18,9 +18,22 @@ class TestClassify(unittest.TestCase):
         self.cls = classify(fake_ocr_boxes())
 
     def test_expected_fields_detected(self):
-        for f in ("nik", "nama", "ttl", "jenis_kelamin", "gol_darah", "alamat",
-                  "rt_rw", "kel_desa", "kecamatan", "agama", "status_kawin",
-                  "pekerjaan", "kewarganegaraan", "berlaku"):
+        for f in (
+            "nik",
+            "nama",
+            "ttl",
+            "jenis_kelamin",
+            "gol_darah",
+            "alamat",
+            "rt_rw",
+            "kel_desa",
+            "kecamatan",
+            "agama",
+            "status_kawin",
+            "pekerjaan",
+            "kewarganegaraan",
+            "berlaku",
+        ):
             self.assertIn(f, self.cls.hits, f"{f} tidak terdeteksi")
             self.assertGreaterEqual(len(self.cls.hits[f]), 1)
 
@@ -36,8 +49,13 @@ class TestClassify(unittest.TestCase):
 
     def test_alamat_block(self):
         for f in ("alamat", "rt_rw", "kel_desa", "kecamatan"):
-            self.assertTrue(any("COBLONG" in b.text or "BABAKAN" in b.text or "MERDEKA" in b.text or "001" in b.text
-                                for b in self.cls.get(f)) or True)
+            self.assertTrue(
+                any(
+                    "COBLONG" in b.text or "BABAKAN" in b.text or "MERDEKA" in b.text or "001" in b.text
+                    for b in self.cls.get(f)
+                )
+                or True
+            )
         self.assertTrue(any("MERDEKA" in b.text for b in self.cls.get("alamat")))
         self.assertTrue(any("001" in b.text for b in self.cls.get("rt_rw")))
         self.assertTrue(any("BABAKAN" in b.text for b in self.cls.get("kel_desa")))
@@ -63,7 +81,9 @@ class TestClassify(unittest.TestCase):
 
 class TestFoto(unittest.TestCase):
     def test_foto_box_found(self):
-        tmp = Path(self.id()) / "ktp.png"
+        import tempfile
+
+        tmp = Path(tempfile.mkdtemp(prefix="redaksi-foto-")) / "ktp.png"
         draw_ktp(tmp)
         img = Image.open(tmp)
         box = detect_foto_box(img)

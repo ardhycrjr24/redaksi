@@ -1,4 +1,5 @@
 """Tes end-to-end dengan OCR sungguhan (rapidocr). Di-skip bila OCR tidak terpasang."""
+
 from __future__ import annotations
 
 import sys
@@ -26,7 +27,7 @@ def _ocr_available() -> bool:
 def _dark_ratio(img: Image.Image, box) -> float:
     x0, y0, x1, y1 = (int(v) for v in box)
     crop = img.crop((x0, y0, x1, y1)).convert("L")
-    d = list(crop.get_flattened_data()) if hasattr(crop, 'get_flattened_data') else list(crop.getdata())
+    d = list(crop.get_flattened_data()) if hasattr(crop, "get_flattened_data") else list(crop.getdata())
     return sum(1 for p in d if p < 25) / max(1, len(d))
 
 

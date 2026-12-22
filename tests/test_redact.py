@@ -85,7 +85,9 @@ class TestRedact(unittest.TestCase):
 
     def test_manual_mode_without_ocr(self):
         with patch("redaksi.redact.ocr_boxes", side_effect=AssertionError("OCR tidak boleh dipanggil")):
-            res = redact_image(self.src, sensor=[], manual_boxes=["10,20,120,80"], out=self.tmp / "manual.jpg")
+            res = redact_image(
+                self.src, sensor=[], manual_boxes=["10,20,120,80"], out=self.tmp / "manual.jpg"
+            )
         out = Image.open(res.output)
         self.assertTrue(is_black(out, (16, 26, 114, 74)))
         self.assertFalse(is_black(out, text_bbox("nik")))

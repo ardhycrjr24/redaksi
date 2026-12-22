@@ -5,12 +5,13 @@ Butuh Pillow + OCR (pip install "redaksi[ocr]").
 
     python scripts/make_demo.py
 """
+
 from __future__ import annotations
 
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))

@@ -2,6 +2,7 @@
 
 Semua data di sini karangan. Jangan pernah memakai KTP asli untuk tes.
 """
+
 from __future__ import annotations
 
 from pathlib import Path

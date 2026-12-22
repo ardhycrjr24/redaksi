@@ -17,6 +17,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), versi mengikut
 
 ### Diperbaiki
 - Laporan memuat `rotated` dan `fill`; ukuran laporan mengikuti hasil setelah rotasi
+- `redaksi fields | head` tidak lagi mencetak traceback BrokenPipeError
+- Tes tidak lagi menulis file sementara ke dalam folder repo
+
+### Kerapian repo
+- `SECURITY.md` (pelaporan celah, ruang lingkup), `.editorconfig`, Dependabot (Actions + pip)
+- `py.typed` (penanda tipe untuk mypy), metadata `pyproject.toml` lengkap (authors, urls, classifiers)
+- Ruff (check + format) dijalankan di CI; 0 peringatan
+- Wheel dan sdist dibangun dan diuji pasang di venv bersih
 
 ## [0.1.0] - 2026-12-22
 

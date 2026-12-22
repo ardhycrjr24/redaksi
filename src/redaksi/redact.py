@@ -1,11 +1,13 @@
 """Inti redaksi: buka gambar, deteksi field, tutup kotaknya, simpan hasil + laporan."""
+
 from __future__ import annotations
 
 import io
 import json
-from dataclasses import dataclass, field as dc_field
+from collections.abc import Iterable
+from dataclasses import dataclass
+from dataclasses import field as dc_field
 from pathlib import Path
-from typing import Iterable
 
 from PIL import Image, ImageDraw, ImageOps
 
@@ -234,8 +236,16 @@ def redact_image(
     img = Image.open(src_p)
     img.load()
     canvas, redacted, not_found, meta = _redact_pil(
-        img, selected, manual, foto=foto, backend=backend, auto_rotate=auto_rotate,
-        padding=padding, fill=fill, fill_mode=fill_mode, mosaic_size=mosaic_size,
+        img,
+        selected,
+        manual,
+        foto=foto,
+        backend=backend,
+        auto_rotate=auto_rotate,
+        padding=padding,
+        fill=fill,
+        fill_mode=fill_mode,
+        mosaic_size=mosaic_size,
     )
 
     out_p = Path(out) if out else default_output_name(src_p)
@@ -262,8 +272,15 @@ def redact_image(
         rp.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
 
     return RedactResult(
-        source=str(src_p), output=str(out_p), selected=selected, not_found=not_found,
-        redacted=redacted, manual=manual, size=canvas.size, backend=meta["backend"], report=report,
+        source=str(src_p),
+        output=str(out_p),
+        selected=selected,
+        not_found=not_found,
+        redacted=redacted,
+        manual=manual,
+        size=canvas.size,
+        backend=meta["backend"],
+        report=report,
     )
 
 
@@ -289,9 +306,7 @@ def redact_pdf(
     try:
         import fitz  # type: ignore
     except Exception as exc:  # pragma: no cover - tergantung lingkungan
-        raise RuntimeError(
-            "Input PDF butuh pymupdf. Pasang: pip install \"redaksi[pdf]\""
-        ) from exc
+        raise RuntimeError('Input PDF butuh pymupdf. Pasang: pip install "redaksi[pdf]"') from exc
 
     src_p = Path(src)
     if not src_p.exists():
@@ -314,8 +329,16 @@ def redact_pdf(
         pix = page.get_pixmap(dpi=PDF_DPI)
         img = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
         canvas, redacted, not_found, meta = _redact_pil(
-            img, selected, manual, foto=foto, backend=backend, auto_rotate=auto_rotate,
-            padding=padding, fill=fill, fill_mode=fill_mode, mosaic_size=mosaic_size,
+            img,
+            selected,
+            manual,
+            foto=foto,
+            backend=backend,
+            auto_rotate=auto_rotate,
+            padding=padding,
+            fill=fill,
+            fill_mode=fill_mode,
+            mosaic_size=mosaic_size,
         )
         backend_used = meta["backend"] if backend_used == "none" else backend_used
         last_size = canvas.size
@@ -324,14 +347,16 @@ def redact_pdf(
         for f in not_found:
             if f not in not_found_union:
                 not_found_union.append(f)
-        pages_report.append({
-            "page": i,
-            "size": {"width": canvas.size[0], "height": canvas.size[1]},
-            "redacted": {f: [b.as_dict() for b in boxes] for f, boxes in redacted.items()},
-            "not_found": not_found,
-            "ocr_boxes": meta["ocr_boxes"],
-            "rotated": meta["rotated"],
-        })
+        pages_report.append(
+            {
+                "page": i,
+                "size": {"width": canvas.size[0], "height": canvas.size[1]},
+                "redacted": {f: [b.as_dict() for b in boxes] for f, boxes in redacted.items()},
+                "not_found": not_found,
+                "ocr_boxes": meta["ocr_boxes"],
+                "rotated": meta["rotated"],
+            }
+        )
         buf = io.BytesIO()
         canvas.save(buf, format="PNG")
         new_page = out_doc.new_page(width=page.rect.width, height=page.rect.height)
@@ -367,8 +392,15 @@ def redact_pdf(
         rp.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
 
     return RedactResult(
-        source=str(src_p), output=str(out_p), selected=selected, not_found=not_found_union,
-        redacted=merged, manual=manual, size=last_size, backend=backend_used, report=report,
+        source=str(src_p),
+        output=str(out_p),
+        selected=selected,
+        not_found=not_found_union,
+        redacted=merged,
+        manual=manual,
+        size=last_size,
+        backend=backend_used,
+        report=report,
     )
 
 
@@ -404,8 +436,16 @@ def redact_image_bytes(
     img = Image.open(io.BytesIO(data))
     img.load()
     canvas, redacted, not_found, meta = _redact_pil(
-        img, selected, [], foto=foto, backend=backend, auto_rotate=auto_rotate,
-        padding=padding, fill=fill, fill_mode=fill_mode, mosaic_size=mosaic_size,
+        img,
+        selected,
+        [],
+        foto=foto,
+        backend=backend,
+        auto_rotate=auto_rotate,
+        padding=padding,
+        fill=fill,
+        fill_mode=fill_mode,
+        mosaic_size=mosaic_size,
     )
     buf = io.BytesIO()
     if out_format.upper() in ("JPEG", "JPG"):

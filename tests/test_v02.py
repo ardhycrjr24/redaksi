@@ -1,4 +1,5 @@
 """Tes fitur v0.2: mosaik, dry-run, auto-rotate, laporan CSV, PDF, contoh, web UI."""
+
 from __future__ import annotations
 
 import base64
@@ -21,7 +22,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from ktp_fixture import draw_ktp, fake_ocr_boxes, text_bbox  # noqa: E402
 
 from redaksi import redact_image, redact_pdf  # noqa: E402
-from redaksi import redact as R  # noqa: E402
 from redaksi.detect import Box  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -30,7 +30,9 @@ ROOT = Path(__file__).resolve().parents[1]
 def _run(*args: str) -> subprocess.CompletedProcess:
     return subprocess.run(
         [sys.executable, "-m", "redaksi", *args],
-        capture_output=True, text=True, cwd=ROOT,
+        capture_output=True,
+        text=True,
+        cwd=ROOT,
         env={"PYTHONPATH": str(ROOT / "src"), "PATH": os.environ.get("PATH", "/usr/bin:/bin")},
     )
 
@@ -38,6 +40,7 @@ def _run(*args: str) -> subprocess.CompletedProcess:
 def _has_fitz() -> bool:
     try:
         import fitz  # noqa: F401
+
         return True
     except Exception:
         return False
@@ -60,7 +63,9 @@ class TestV02(unittest.TestCase):
         out = Image.open(res.output)
         x0, y0, x1, y1 = text_bbox("nik")
         crop = out.crop((x0, y0, x1, y1)).convert("L")
-        data = list(crop.get_flattened_data()) if hasattr(crop, "get_flattened_data") else list(crop.getdata())
+        data = (
+            list(crop.get_flattened_data()) if hasattr(crop, "get_flattened_data") else list(crop.getdata())
+        )
         dark = sum(1 for p in data if p < 25)
         self.assertLess(dark / len(data), 0.95, "mosaik tidak boleh jadi hitam pekat")
         self.assertEqual(res.report["fill"], "mosaik")
@@ -168,9 +173,8 @@ class TestV02(unittest.TestCase):
     def test_pdf_tanpa_pymupdf_pesan_jelas(self):
         src = self.tmp / "x.pdf"
         src.write_bytes(b"%PDF-1.4\n")
-        with patch.dict(sys.modules, {"fitz": None}):
-            with self.assertRaises(RuntimeError) as cm:
-                redact_pdf(src)
+        with patch.dict(sys.modules, {"fitz": None}), self.assertRaises(RuntimeError) as cm:
+            redact_pdf(src)
         self.assertIn("redaksi[pdf]", str(cm.exception))
 
 
@@ -217,10 +221,12 @@ class TestWeb(unittest.TestCase):
             "fill": "hitam",
         }
         req = urllib.request.Request(
-            self.base + "/api/redact", data=json.dumps(payload).encode(),
-            headers={"content-type": "application/json"}, method="POST",
+            self.base + "/api/redact",
+            data=json.dumps(payload).encode(),
+            headers={"content-type": "application/json"},
+            method="POST",
         )
-        with patch("redaksi.redact.ocr_boxes", return_value=fake_ocr_boxes()):
+        with patch("redaksi.redact.ocr_boxes", return_value=fake_ocr_boxes()):  # noqa: SIM117
             with urllib.request.urlopen(req, timeout=60) as r:
                 data = json.loads(r.read())
         self.assertTrue(data["ok"])
@@ -235,8 +241,10 @@ class TestWeb(unittest.TestCase):
     def test_redact_endpoint_field_salah(self):
         payload = {"image": "data:image/png;base64," + base64.b64encode(b"x").decode(), "sensor": "hantu"}
         req = urllib.request.Request(
-            self.base + "/api/redact", data=json.dumps(payload).encode(),
-            headers={"content-type": "application/json"}, method="POST",
+            self.base + "/api/redact",
+            data=json.dumps(payload).encode(),
+            headers={"content-type": "application/json"},
+            method="POST",
         )
         with self.assertRaises(urllib.error.HTTPError) as cm:
             urllib.request.urlopen(req, timeout=30)
