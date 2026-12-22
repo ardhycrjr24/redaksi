@@ -26,6 +26,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), versi mengikut
 - Ruff (check + format) dijalankan di CI; 0 peringatan
 - Wheel dan sdist dibangun dan diuji pasang di venv bersih
 - Atribusi lisensi: Anak Terubuk Dev (LICENSE + README)
+- Situs statis `site/` + `wrangler.toml` untuk Cloudflare Pages di redaksi.anakterubuk.web.id
 
 ## [0.1.0] - 2026-12-22
 

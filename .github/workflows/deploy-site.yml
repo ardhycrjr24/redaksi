@@ -1,0 +1,36 @@
+name: Deploy Situs (Cloudflare Pages)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - "wrangler.toml"
+      - ".github/workflows/deploy-site.yml"
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Deploy ke Cloudflare Pages
+        # Dilewati kalau secret belum diisi (mis. deploy dilakukan lewat Hermes yang punya akses Cloudflare).
+        if: ${{ env.CF_API_TOKEN != '' }}
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ env.CF_API_TOKEN }}
+          accountId: ${{ env.CF_ACCOUNT_ID }}
+          command: pages deploy site --project-name=redaksi --branch=main
+
+      - name: Catatan bila secret belum ada
+        if: ${{ env.CF_API_TOKEN == '' }}
+        run: |
+          echo "::warning::Deploy situs dilewati: isi secrets CLOUDFLARE_API_TOKEN dan CLOUDFLARE_ACCOUNT_ID, atau deploy lewat Hermes yang punya akses Cloudflare."

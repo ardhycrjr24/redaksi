@@ -1,0 +1,6 @@
+# Cloudflare Pages: situs statis di folder site/
+# Deploy: npx wrangler pages deploy site --project-name=redaksi --branch=main
+# Custom domain: redaksi.anakterubuk.web.id (zone anakterubuk.web.id)
+name = "redaksi"
+compatibility_date = "2026-01-01"
+pages_build_output_dir = "site"

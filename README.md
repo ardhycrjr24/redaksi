@@ -4,9 +4,12 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.9%20%7C%203.11%20%7C%203.13-blue.svg)](#pasang)
 [![Security Policy](https://img.shields.io/badge/security-policy-green.svg)](SECURITY.md)
+[![Website](https://img.shields.io/badge/situs-redaksi.anakterubuk.web.id-0f766e.svg)](https://redaksi.anakterubuk.web.id)
 
 Tutup data pribadi di foto KTP (NIK, nama, alamat, dan lainnya) sebelum fotonya dikirim ke
 orang lain. Jalan **offline** di komputermu: foto tidak diunggah ke mana pun.
+
+Situs: <https://redaksi.anakterubuk.web.id> (sumber ada di `site/`).
 
 ![demo redaksi](docs/demo.gif)
 
