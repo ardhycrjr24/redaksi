@@ -24,7 +24,7 @@ jobs:
       - name: Deploy ke Cloudflare Pages
         # Dilewati kalau secret belum diisi (mis. deploy dilakukan lewat Hermes yang punya akses Cloudflare).
         if: ${{ env.CF_API_TOKEN != '' }}
-        uses: cloudflare/wrangler-action@v3
+        uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ env.CF_API_TOKEN }}
           accountId: ${{ env.CF_ACCOUNT_ID }}
