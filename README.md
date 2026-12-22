@@ -12,16 +12,19 @@ orang lain. Jalan **offline** di komputermu: foto tidak diunggah ke mana pun.
 
 ## Apa ini
 
-CLI + library Python untuk menyensor otomatis field-field di KTP. Cocok buat kamu yang
-sering dimintai foto KTP lewat WhatsApp atau email (agen properti, HR, kurir, admin) tapi
-tidak mau menyerahkan NIK dan alamat lengkap begitu saja.
+CLI + library Python (plus web UI lokal) untuk menyensor otomatis field-field di KTP. Cocok buat
+kamu yang sering dimintai foto KTP lewat WhatsApp atau email (agen properti, HR, kurir, admin)
+tapi tidak mau menyerahkan NIK dan alamat lengkap begitu saja.
 
 - Sensor **semua field teks** atau pilih sendiri: `--sensor nik,alamat`
 - Atau tentukan yang **dibiarkan** terlihat: `--biarkan nama,foto`
 - **Preset** siap pakai: `semua`, `standar` (nama + foto tetap), `nik`
+- Dua cara menutup: **blok hitam** (`--fill hitam`) atau **mosaik** (`--fill mosaik`)
+- **Web UI lokal** (`redaksi web`): drag-and-drop, pratinjau sebelum/sesudah
+- Bisa **gambar (JPG/PNG/WEBP) dan PDF**. Orientasi miring (90/180/270) terdeteksi otomatis
 - Tetap bisa dipakai **tanpa OCR** lewat kotak manual: `--manual x0,y0,x1,y1`
 - Menghapus metadata EXIF (termasuk GPS) dari hasil
-- Menulis **laporan JSON**: field apa saja yang ditutup dan di mana kotaknya
+- Laporan **JSON** (`--report`, `--json`) atau **CSV** untuk banyak file (`--report-csv`)
 
 ## Pasang
 
@@ -31,10 +34,13 @@ pip install -e .
 
 # OCR lokal (disarankan)
 pip install -e ".[ocr]"
+
+# input PDF (opsional)
+pip install -e ".[pdf]"
 ```
 
 Butuh Python 3.9+. Dependensi inti hanya Pillow. OCR memakai `rapidocr-onnxruntime`
-(onnxruntime, jalan di CPU, tanpa internet setelah terpasang).
+(onnxruntime, jalan di CPU, tanpa internet setelah terpasang). PDF memakai `pymupdf`.
 
 > Jika muncul `ImportError: libGL.so.1`: di Linux server tanpa desktop, ganti OpenCV:
 > `pip uninstall -y opencv-python && pip install opencv-python-headless`
@@ -46,9 +52,11 @@ Butuh Python 3.9+. Dependensi inti hanya Pillow. OCR memakai `rapidocr-onnxrunti
 redaksi ktp foto.jpg                     # sensor semua field + area foto
 redaksi ktp foto.jpg --preset standar    # nama & foto dibiarkan, sisanya ditutup
 redaksi ktp foto.jpg --sensor nik,alamat # hanya NIK & alamat (termasuk RT/RW, Kel/Desa, Kecamatan)
-redaksi ktp foto.jpg --biarkan nama,foto
+redaksi ktp foto.jpg --biarkan nama,foto --fill mosaik
+redaksi ktp scan.pdf --preset standar    # butuh ekstra [pdf]
+redaksi ktp *.jpg --report-csv laporan.csv --dry-run
 redaksi ktp foto.jpg --report laporan.json
-redaksi ktp *.jpg --json                 # banyak file sekaligus
+redaksi contoh contoh-ktp.png            # tulis KTP sintetis untuk mencoba
 redaksi fields                           # daftar field & preset
 ```
 
@@ -78,9 +86,36 @@ Laporan JSON (`--report`):
     "nik": [{"x0": 200, "y0": 120, "x1": 598, "y1": 146, "text": ":3273010101900001", "conf": 0.82}]
   },
   "not_found": [],
-  "backend": "rapidocr"
+  "backend": "rapidocr",
+  "rotated": 0,
+  "fill": "hitam"
 }
 ```
+
+### Web UI lokal
+
+```bash
+redaksi web              # lalu buka http://127.0.0.1:8000/
+redaksi web --port 8080
+```
+
+![web UI redaksi](docs/web-ui.png)
+
+Server hanya mendengarkan di `127.0.0.1` (komputer sendiri). Kamu bisa memilih file, memilih
+preset, menekan **Sensor**, melihat hasil sebelum/sesudah, lalu mengunduh. Ada juga tombol
+"coba dengan KTP sintetis".
+
+### Opsi lain
+
+| Opsi | Arti |
+|---|---|
+| `--fill hitam\|mosaik` | Blok hitam pekat (default) atau pikselasi |
+| `--dry-run` | Tampilkan field yang terdeteksi, jangan tulis gambar |
+| `--no-rotate` | Jangan coba orientasi lain (lebih cepat) |
+| `--report-csv FILE` | Satu baris per file: field disensor, tidak ditemukan, jumlah kotak, dll |
+| `--padding N` | Tambah N piksel di sekeliling kotak (default 4) |
+| `--no-foto` | Jangan sentuh area foto |
+| `--backend auto\|rapidocr` | Backend OCR |
 
 ## Field & preset
 
@@ -104,13 +139,15 @@ Laporan JSON (`--report`):
 
 ## Cara kerja
 
-1. **Deteksi teks**: OCR lokal (rapidocr) menghasilkan kata + kotak koordinat.
-2. **Kenali field**: kotak yang diawali label (`Nama`, `Tempat/Tgl Lahir`, `Kel/Desa`, ...)
+1. **Orientasi**: tag EXIF dihormati; bila OCR menemukan sedikit teks, gambar dicoba diputar
+   90/180/270 derajat dan orientasi dengan hasil terbaik yang dipakai.
+2. **Deteksi teks**: OCR lokal (rapidocr) menghasilkan kata + kotak koordinat.
+3. **Kenali field**: kotak yang diawali label (`Nama`, `Tempat/Tgl Lahir`, `Kel/Desa`, ...)
    jadi label; kotak di kanannya di baris yang sama dianggap nilainya. Kotak berisi 16 digit
    dengan kode provinsi wajar dikenali sebagai NIK walau tanpa label.
-3. **Tutup**: kotak nilai ditimpa blok hitam pekat (bukan blur, karena blur bisa dibalik),
-   plus `--padding` piksel di sekelilingnya.
-4. **Simpan**: gambar baru tanpa EXIF, plus laporan JSON bila diminta.
+4. **Tutup**: kotak nilai ditimpa blok hitam pekat (bukan blur, karena blur bisa dibalik) atau
+   mosaik, plus `--padding` piksel di sekelilingnya.
+5. **Simpan**: gambar/PDF baru tanpa EXIF, plus laporan JSON/CSV bila diminta.
 
 ## Batasan (jujur)
 
@@ -120,9 +157,11 @@ Laporan JSON (`--report`):
   `--manual` untuk menambah kotak, atau `--preset semua`.
 - Area `foto` memakai heuristik (blok gelap di kanan). Pada latar gelap atau foto miring bisa
   meleset; pakai `--manual` atau `--no-foto`.
-- Baru mendukung **KTP** (gambar JPG/PNG). KK, NPWP, SIM, PDF, dan batch besar ada di roadmap.
+- Baru mendukung **KTP**. KK, NPWP, SIM, dan paspor ada di roadmap.
 - Label "Jenis Kelamin" dan "Gol. Darah" sering terbaca dalam satu kotak; menyensor salah
-  satunya ikut menutup keduanya.
+  satunya ikut menutup keduanya (issue #8).
+- PDF: tiap halaman dirasterisasi 200 DPI (teks hasil jadi gambar, bukan teks yang bisa
+  diseleksi).
 
 ## Kontribusi
 

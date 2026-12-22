@@ -43,7 +43,7 @@ jobs:
           python-version: "3.11"
       - name: Install (dengan OCR)
         run: |
-          python -m pip install -e ".[ocr,dev]"
+          python -m pip install -e ".[ocr,pdf,dev]"
           python -m pip install opencv-python-headless
       - name: Test (termasuk OCR end-to-end)
         run: pytest -q -k "ocr or Ocr"

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "redaksi"
-version = "0.1.0"
+version = "0.2.0"
 description = "Tutup data pribadi (NIK, nama, alamat) di foto KTP sebelum dibagikan. Offline, CLI + library."
 readme = "README.md"
 requires-python = ">=3.9"
@@ -21,6 +21,7 @@ dependencies = ["Pillow>=9"]
 
 [project.optional-dependencies]
 ocr = ["rapidocr-onnxruntime>=1.3"]
+pdf = ["pymupdf>=1.24"]
 dev = ["pytest>=7"]
 
 [project.scripts]

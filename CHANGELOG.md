@@ -2,6 +2,22 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), versi mengikuti [SemVer](https://semver.org/lang/id/).
 
+## [0.2.0] - 2026-12-22
+
+### Ditambahkan
+- Web UI lokal: `redaksi web` (drag-and-drop, preset, model tutup, pratinjau sebelum/sesudah, unduh hasil)
+- Input PDF multi-halaman lewat ekstra `redaksi[pdf]` (pymupdf), hasil PDF tersensor
+- Deteksi orientasi otomatis 90/180/270 derajat saat OCR menemukan sedikit teks (`--no-rotate` untuk melewati)
+- `--fill mosaik` selain blok hitam
+- `--dry-run` (lihat field terdeteksi tanpa menulis gambar)
+- `--report-csv FILE` untuk laporan semua file dalam satu CSV
+- `redaksi contoh [path]` untuk menulis KTP sintetis
+- Dukungan WebP (input dan output), hormati tag orientasi EXIF sebelum diproses
+- 19 tes baru (total 50): mosaik, dry-run, auto-rotate, CSV, PDF, contoh, WebP, web API
+
+### Diperbaiki
+- Laporan memuat `rotated` dan `fill`; ukuran laporan mengikuti hasil setelah rotasi
+
 ## [0.1.0] - 2026-12-22
 
 Rilis pertama.

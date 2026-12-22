@@ -9,11 +9,11 @@
 - [x] KTP sintetis untuk demo/tes + GIF demo
 
 ## v0.2 - nyaman dipakai
-- [ ] Web UI lokal (`redaksi web`): buka localhost, drag-and-drop, pratinjau sebelum-sesudah
-- [ ] Input PDF (KTP hasil scan) dan gambar banyak halaman
-- [ ] Deteksi orientasi otomatis (foto miring 90/180 derajat)
-- [ ] Ekspor laporan CSV untuk banyak file
-- [ ] `--fill mosaik` selain blok hitam
+- [x] Web UI lokal (`redaksi web`): buka localhost, drag-and-drop, pratinjau sebelum-sesudah
+- [x] Input PDF (KTP hasil scan) dan gambar banyak halaman
+- [x] Deteksi orientasi otomatis (foto miring 90/180/270 derajat)
+- [x] Ekspor laporan CSV untuk banyak file
+- [x] `--fill mosaik` selain blok hitam
 - [ ] Rilis PyPI (`pipx install redaksi`)
 
 ## v0.3 - dokumen lain

@@ -237,5 +237,32 @@ def detect_foto_box(image: Image.Image) -> Box | None:
     )
 
 
+def score_boxes(boxes: list[Box]) -> float:
+    """Skor kasar kualitas OCR: jumlah kotak + total keyakinan."""
+    return len(boxes) + sum(b.conf for b in boxes)
+
+
+def ocr_boxes_auto(image: Image.Image, backend: str = "auto") -> tuple[list[Box], int]:
+    """OCR dengan coba beberapa orientasi bila hasilnya sedikit.
+
+    Kembalikan (kotak, sudut_derajat_berlawanan_jarum_jam_untuk_memutar_gambar).
+    Orientasi 0 dicoba dulu; kalau kotaknya < 6, coba 90/180/270 dan pilih yang skornya
+    paling tinggi. Gambar tidak diubah di sini; pemanggil yang memutar.
+    """
+    best_boxes = ocr_boxes(image, backend)
+    best_angle = 0
+    best_score = score_boxes(best_boxes)
+    if len(best_boxes) >= 6:
+        return best_boxes, 0
+    for angle in (90, 180, 270):
+        # PIL rotate positif = berlawanan jarum jam; kita putar gambar lalu catat sudutnya
+        rotated = image.rotate(angle, expand=True)
+        boxes = ocr_boxes(rotated, backend)
+        sc = score_boxes(boxes)
+        if sc > best_score + 0.5:
+            best_score, best_boxes, best_angle = sc, boxes, angle
+    return best_boxes, best_angle
+
+
 def order_fields(hits: dict[str, list[Box]]) -> dict[str, list[Box]]:
     return {f: hits[f] for f in FIELD_ORDER if f in hits}

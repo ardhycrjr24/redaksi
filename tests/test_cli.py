@@ -69,7 +69,7 @@ class TestCli(unittest.TestCase):
     def test_version(self):
         r = run("--version")
         self.assertEqual(r.returncode, 0)
-        self.assertIn("redaksi 0.1.0", r.stdout)
+        self.assertIn("redaksi 0.2.0", r.stdout)
 
 
 if __name__ == "__main__":
