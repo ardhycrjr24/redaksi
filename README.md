@@ -181,4 +181,6 @@ gunakan `redaksi.contoh.draw_ktp()`.
 
 ## Lisensi
 
-MIT
+MIT © 2026 Anak Terubuk Dev, kontributor redaksi
+
+Lihat [LICENSE](LICENSE) untuk detail lengkap.

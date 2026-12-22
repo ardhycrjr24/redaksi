@@ -25,6 +25,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), versi mengikut
 - `py.typed` (penanda tipe untuk mypy), metadata `pyproject.toml` lengkap (authors, urls, classifiers)
 - Ruff (check + format) dijalankan di CI; 0 peringatan
 - Wheel dan sdist dibangun dan diuji pasang di venv bersih
+- Atribusi lisensi: Anak Terubuk Dev (LICENSE + README)
 
 ## [0.1.0] - 2026-12-22
 
