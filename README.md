@@ -47,6 +47,7 @@ redaksi ktp foto.jpg                     # sensor semua field + area foto
 redaksi ktp foto.jpg --preset standar    # nama & foto dibiarkan, sisanya ditutup
 redaksi ktp foto.jpg --sensor nik,alamat # hanya NIK & alamat (termasuk RT/RW, Kel/Desa, Kecamatan)
 redaksi ktp foto.jpg --biarkan nama,foto
+redaksi ktp foto.jpg --dry-run          # lihat field yang akan disensor, tanpa menulis file
 redaksi ktp foto.jpg --report laporan.json
 redaksi ktp *.jpg --json                 # banyak file sekaligus
 redaksi fields                           # daftar field & preset
