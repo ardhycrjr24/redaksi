@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>redaksi - tutup NIK dan alamat di foto KTP sebelum dikirim</title>
+<meta name="description" content="redaksi menyensor otomatis NIK, nama, dan alamat di foto KTP. Gratis, open source (MIT), jalan offline di komputermu.">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="redaksi - sensor foto KTP, offline">
+<meta property="og:description" content="Tutup data pribadi di foto KTP sebelum dikirim ke agen, HR, atau kurir. CLI + web lokal, gratis dan open source.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f766e'/%3E%3Crect x='7' y='9' width='18' height='4' rx='1' fill='%23fff'/%3E%3Crect x='7' y='16' width='11' height='4' rx='1' fill='%23fff'/%3E%3Crect x='7' y='23' width='7' height='4' rx='1' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #ffffff;
+    --bg-soft: #f4f6f8;
+    --card: #ffffff;
+    --fg: #101828;
+    --muted: #475467;
+    --line: #e4e7ec;
+    --accent: #0f766e;
+    --accent-soft: #ccfbf1;
+    --ok: #15803d;
+    --code-bg: #0f172a;
+    --code-fg: #e2e8f0;
+    --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 8px 24px rgba(16, 24, 40, .06);
+    --radius: 14px;
+    --maxw: 1040px;
+    --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0b0f14;
+      --bg-soft: #111820;
+      --card: #121a23;
+      --fg: #e6edf3;
+      --muted: #98a2b3;
+      --line: #223041;
+      --accent: #2dd4bf;
+      --accent-soft: #10302f;
+      --ok: #4ade80;
+      --code-bg: #0a1018;
+      --code-fg: #d7e2ee;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 10px 30px rgba(0, 0, 0, .35);
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.6 var(--font); -webkit-font-smoothing: antialiased; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { max-width: var(--maxw); margin: 0 auto; padding: 0 20px; }
+  header { position: sticky; top: 0; z-index: 20; backdrop-filter: saturate(1.4) blur(10px); background: color-mix(in srgb, var(--bg) 86%, transparent); border-bottom: 1px solid var(--line); }
+  .nav { display: flex; align-items: center; gap: 18px; height: 60px; }
+  .brand { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 18px; color: var(--fg); }
+  .brand svg { display: block; }
+  .brand span.ver { font-size: 11px; font-weight: 600; color: var(--accent); background: var(--accent-soft); padding: 1px 7px; border-radius: 99px; }
+  .nav nav { margin-left: auto; display: flex; gap: 18px; align-items: center; }
+  .nav nav a { color: var(--muted); font-size: 14px; }
+  .nav nav a:hover { color: var(--fg); text-decoration: none; }
+  @media (max-width: 760px) { .nav nav a.hide-sm { display: none; } }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 10px; font-weight: 600; font-size: 15px; border: 1px solid transparent; }
+  .btn.primary { background: var(--accent); color: #fff; }
+  .btn.primary:hover { text-decoration: none; filter: brightness(1.07); }
+  .btn.ghost { border-color: var(--line); color: var(--fg); background: var(--card); }
+  .btn.ghost:hover { text-decoration: none; border-color: var(--accent); }
+  .btn.sm { padding: 7px 12px; font-size: 13px; }
+  main { display: block; }
+  section { padding: 64px 0; }
+  section.soft { background: var(--bg-soft); }
+  h1, h2, h3 { line-height: 1.2; letter-spacing: -.02em; margin: 0 0 12px; }
+  h1 { font-size: clamp(32px, 5vw, 50px); font-weight: 800; }
+  h2 { font-size: clamp(24px, 3.4vw, 34px); font-weight: 750; }
+  h3 { font-size: 18px; font-weight: 700; }
+  p.lead { font-size: clamp(17px, 2vw, 20px); color: var(--muted); margin: 0 0 26px; max-width: 720px; }
+  .hero { padding: 76px 0 40px; }
+  .hero .pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+  .pill { font-size: 12.5px; font-weight: 600; color: var(--muted); background: var(--bg-soft); border: 1px solid var(--line); padding: 4px 10px; border-radius: 99px; }
+  .pill.ok { color: var(--ok); }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 26px 0 30px; }
+  .grid { display: grid; gap: 18px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  @media (max-width: 860px) { .grid, .grid.four { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 540px) { .grid, .grid.two, .grid.four { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); }
+  .card p { color: var(--muted); margin: 0; font-size: 15px; }
+  .card .ico { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); margin-bottom: 12px; }
+  .card .ico svg { width: 20px; height: 20px; }
+  .sec-head { max-width: 700px; margin-bottom: 30px; }
+  .sec-head p { color: var(--muted); margin: 0; font-size: 17px; }
+  pre { margin: 0; background: var(--code-bg); color: var(--code-fg); border-radius: 12px; padding: 16px 18px; overflow: auto; font: 13.5px/1.6 var(--mono); }
+  pre .c { color: #94a3b8; }
+  pre .p { color: #5eead4; }
+  pre .k { color: #fbbf24; }
+  code.inline { font-family: var(--mono); font-size: .9em; background: var(--bg-soft); border: 1px solid var(--line); padding: 1px 6px; border-radius: 6px; }
+  /* sebelum/sesudah */
+  .compare { position: relative; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); background: #dfe3e6; box-shadow: var(--shadow); user-select: none; touch-action: pan-y; }
+  .compare img { display: block; width: 100%; height: auto; pointer-events: none; }
+  .compare .after { position: absolute; inset: 0; clip-path: inset(0 0 0 50%); }
+  .compare .bar { position: absolute; top: 0; bottom: 0; left: 50%; width: 3px; background: #14b8a6; transform: translateX(-1.5px); }
+  .compare .knob { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 40px; height: 40px; border-radius: 50%; background: #14b8a6; color: #fff; display: grid; place-items: center; font-weight: 700; box-shadow: 0 2px 10px rgba(0,0,0,.3); }
+  .compare input[type=range] { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
+  .badge-src { font-size: 12px; color: var(--muted); margin-top: 10px; }
+  .tag { position: absolute; top: 12px; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 4px 9px; border-radius: 99px; background: rgba(15, 23, 42, .72); color: #fff; }
+  .tag.l { left: 12px; } .tag.r { right: 12px; }
+  .steps { counter-reset: s; display: grid; gap: 16px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  @media (max-width: 860px) { .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 520px) { .steps { grid-template-columns: 1fr; } }
+  .step { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; }
+  .step::before { counter-increment: s; content: counter(s); display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: var(--accent); color: #fff; font-size: 13px; font-weight: 700; margin-bottom: 10px; }
+  .step h3 { font-size: 16px; margin-bottom: 4px; }
+  .step p { margin: 0; color: var(--muted); font-size: 14.5px; }
+  details { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; margin-bottom: 10px; }
+  summary { cursor: pointer; font-weight: 650; }
+  details p { color: var(--muted); margin: 10px 0 0; font-size: 15px; }
+  footer { border-top: 1px solid var(--line); padding: 30px 0 40px; color: var(--muted); font-size: 14px; }
+  .foot { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; }
+  .foot a { color: var(--muted); }
+  .shot { border-radius: var(--radius); border: 1px solid var(--line); box-shadow: var(--shadow); width: 100%; height: auto; display: block; }
+  .kbd { font: 12px var(--mono); border: 1px solid var(--line); border-bottom-width: 2px; padding: 1px 5px; border-radius: 5px; background: var(--bg-soft); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="#" aria-label="redaksi">
+      <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#0f766e"/><rect x="7" y="9" width="18" height="4" rx="1" fill="#fff"/><rect x="7" y="16" width="11" height="4" rx="1" fill="#fff"/><rect x="7" y="23" width="7" height="4" rx="1" fill="#fff"/></svg>
+      redaksi <span class="ver">v0.2.0</span>
+    </a>
+    <nav>
+      <a href="#demo" class="hide-sm">Demo</a>
+      <a href="#fitur" class="hide-sm">Fitur</a>
+      <a href="#pakai" class="hide-sm">Cara pakai</a>
+      <a href="#privasi" class="hide-sm">Privasi</a>
+      <a class="btn primary sm" href="https://github.com/ardhyxtvalor24/redaksi" rel="noopener">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <div class="pills">
+        <span class="pill">Gratis</span>
+        <span class="pill">Open source (MIT)</span>
+        <span class="pill ok">Jalan offline</span>
+        <span class="pill">CLI + web lokal</span>
+      </div>
+      <h1>Tutup NIK dan alamat di foto KTP, sebelum foto itu dikirim.</h1>
+      <p class="lead">Agen properti, HR, kurir, atau admin sering minta foto KTP lewat WhatsApp. Dengan
+        <strong>redaksi</strong>, data yang tidak perlu terlihat ditutup otomatis: NIK, nama, tempat/tanggal lahir,
+        alamat, dan lainnya. Semua diproses di komputermu sendiri, tanpa upload.</p>
+      <div class="actions">
+        <a class="btn primary" href="https://github.com/ardhyxtvalor24/redaksi" rel="noopener">Lihat di GitHub</a>
+        <a class="btn ghost" href="#pakai">Cara pakai</a>
+      </div>
+      <pre><span class="p">$</span> pip install -e ".[ocr]"      <span class="c"># dari repo, butuh Python 3.9+</span>
+<span class="p">$</span> redaksi ktp foto-ktp.jpg --preset standar
+<span class="c">foto-ktp.jpg -&gt; foto-ktp.redaksi.jpg</span>
+<span class="c">  disensor     : nik, ttl, jenis_kelamin, gol_darah, alamat, rt_rw, kel_desa, kecamatan, agama, ...</span></pre>
+    </div>
+  </section>
+
+  <section id="demo" class="soft">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>Geser untuk melihat hasilnya</h2>
+        <p>Kiri: foto KTP asli. Kanan: setelah disensor dengan preset <code class="inline">standar</code>.
+          Nama dan foto tetap terlihat, sisanya ditutup.</p>
+      </div>
+      <div class="compare" id="compare">
+        <img src="img/ktp-asli-sintetis.png" alt="KTP sintetis sebelum disensor" width="1000" height="630">
+        <img class="after" id="after" src="img/ktp-redaksi.png" alt="KTP sintetis setelah disensor" width="1000" height="630">
+        <div class="bar" id="bar"></div>
+        <div class="knob" id="knob" aria-hidden="true">&#8596;</div>
+        <span class="tag l">Asli</span>
+        <span class="tag r">Sesudah</span>
+        <input type="range" id="range" min="0" max="100" value="50" aria-label="Geser untuk membandingkan sebelum dan sesudah">
+      </div>
+      <p class="badge-src">KTP di atas adalah KTP sintetis buatan <code class="inline">redaksi.contoh</code>, bukan data asli siapa pun.</p>
+      <div style="margin-top:22px;max-width:520px">
+        <img class="shot" src="img/demo.gif" alt="Animasi: KTP disensor dari kiri ke kanan" loading="lazy">
+      </div>
+    </div>
+  </section>
+
+  <section id="fitur">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>Yang bisa dilakukan</h2>
+        <p>Dibuat untuk kebutuhan sehari-hari: cepat dipakai, tidak perlu daftar akun, tidak butuh internet.</p>
+      </div>
+      <div class="grid">
+        <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h10M4 17h6"/></svg></div>
+          <h3>Pilih field yang ditutup</h3><p>Preset <code class="inline">semua</code>, <code class="inline">standar</code> (nama + foto dibiarkan), <code class="inline">nik</code>. Atau tulis sendiri: <code class="inline">--sensor nik,alamat</code>.</p></div>
+        <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9h10M7 13h6"/></svg></div>
+          <h3>Blok hitam atau mosaik</h3><p>Default menimpa dengan blok hitam pekat (aman, tidak bisa dibalik). <code class="inline">--fill mosaik</code> untuk pikselasi.</p></div>
+        <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="9"/></svg></div>
+          <h3>Foto miring? Diputar otomatis</h3><p>Kalau OCR menemukan sedikit teks, gambar dicoba di 4 orientasi dan yang terbaik yang dipakai.</p></div>
+        <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16v12H4z"/><path d="M8 10h8M8 14h5"/></svg></div>
+          <h3>Gambar dan PDF</h3><p>JPG, PNG, WEBP, atau PDF hasil scan (multi-halaman). Setiap halaman diproses dengan aturan yang sama.</p></div>
+        <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l7 4v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V7z"/></svg></div>
+          <h3>Tanpa internet, tanpa telemetri</h3><p>Foto tidak pernah meninggalkan komputer. EXIF (termasuk lokasi GPS) dihapus dari hasil.</p></div>
+        <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h4"/></svg></div>
+          <h3>Laporan rapi</h3><p>Laporan JSON (<code class="inline">--report</code>) atau CSV untuk banyak file (<code class="inline">--report-csv</code>): apa yang ditutup dan di mana.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="soft">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>Cara kerjanya</h2>
+        <p>Empat langkah, semuanya terjadi di mesinmu.</p>
+      </div>
+      <div class="steps">
+        <div class="step"><h3>Baca gambar</h3><p>Tag orientasi EXIF dihormati. Kalau perlu, gambar diputar otomatis.</p></div>
+        <div class="step"><h3>OCR lokal</h3><p>rapidocr (onnxruntime, CPU) membaca teks dan kotaknya. Tanpa OCR pun bisa: pakai <code class="inline">--manual</code>.</p></div>
+        <div class="step"><h3>Kenali field</h3><p>Label seperti <em>Nama</em>, <em>Kel/Desa</em>, dan pola 16 digit NIK dipetakan ke field.</p></div>
+        <div class="step"><h3>Tutup &amp; simpan</h3><p>Kotak nilai ditimpa, EXIF dibuang, gambar baru + laporan ditulis.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="pakai">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>Cara pakai</h2>
+        <p>Dua antarmuka: CLI untuk yang suka terminal, dan web lokal untuk drag-and-drop.</p>
+      </div>
+      <div class="grid two">
+        <div>
+          <h3>CLI</h3>
+          <pre><span class="p">$</span> redaksi ktp foto.jpg                      <span class="c"># semua field + foto</span>
+<span class="p">$</span> redaksi ktp foto.jpg --preset standar     <span class="c"># nama &amp; foto dibiarkan</span>
+<span class="p">$</span> redaksi ktp foto.jpg --sensor nik,alamat  <span class="c"># pilih sendiri</span>
+<span class="p">$</span> redaksi ktp foto.jpg --biarkan nama,foto --fill mosaik
+<span class="p">$</span> redaksi ktp scan.pdf --preset standar     <span class="c"># butuh ekstra [pdf]</span>
+<span class="p">$</span> redaksi ktp *.jpg --report-csv laporan.csv --dry-run
+<span class="p">$</span> redaksi contoh contoh-ktp.png             <span class="c"># KTP sintetis untuk coba</span>
+<span class="p">$</span> redaksi fields                            <span class="c"># daftar field &amp; preset</span></pre>
+        </div>
+        <div>
+          <h3>Web lokal</h3>
+          <pre><span class="p">$</span> redaksi web
+<span class="c">redaksi web jalan di http://127.0.0.1:8000/</span>
+<span class="c">Semua proses di komputer ini. Tekan Ctrl+C untuk berhenti.</span></pre>
+          <p style="color:var(--muted);font-size:15px;margin:12px 0 16px">Buka di browser, tarik foto KTP, pilih preset, tekan <strong>Sensor</strong>,
+            lalu unduh hasilnya. Server hanya mendengarkan di <code class="inline">127.0.0.1</code>.</p>
+          <img class="shot" src="img/web-ui.png" alt="Tampilan web UI lokal redaksi" loading="lazy">
+        </div>
+      </div>
+      <div class="card" style="margin-top:22px">
+        <h3>Pasang</h3>
+        <pre style="margin-top:10px"><span class="p">$</span> git clone https://github.com/ardhyxtvalor24/redaksi.git
+<span class="p">$</span> cd redaksi
+<span class="p">$</span> pip install -e ".[ocr]"      <span class="c"># OCR lokal (disarankan)</span>
+<span class="p">$</span> pip install -e ".[pdf]"      <span class="c"># opsional: input PDF</span>
+<span class="p">$</span> redaksi ktp foto.jpg --preset standar</pre>
+        <p style="margin-top:12px">Butuh Python 3.9+. Dependensi inti hanya Pillow. Belum ada di PyPI.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="privasi" class="soft">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>Privasi bukan fitur tambahan</h2>
+        <p>Alat ini dibuat justru karena data pribadi tidak seharusnya dikirim ke server orang lain.</p>
+      </div>
+      <div class="grid four">
+        <div class="card"><h3>Tanpa unggahan</h3><p>Semua pemrosesan di mesin pengguna. Tidak ada telemetri, tidak ada server.</p></div>
+        <div class="card"><h3>EXIF dihapus</h3><p>Metadata, termasuk lokasi GPS, tidak ikut ke hasil.</p></div>
+        <div class="card"><h3>Hanya localhost</h3><p><code class="inline">redaksi web</code> mendengarkan di 127.0.0.1, tidak bisa diakses dari jaringan.</p></div>
+        <div class="card"><h3>Kode terbuka</h3><p>Lisensi MIT. Baca sendiri kodenya, atau laporkan celah lewat SECURITY.md.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq">
+    <div class="wrap">
+      <div class="sec-head"><h2>Pertanyaan yang sering muncul</h2></div>
+      <details><summary>Apakah ini pengecekan ke Dukcapil?</summary>
+        <p>Bukan. redaksi hanya menyensor gambar. Validasi NIK di dalamnya bersifat struktural (format), bukan cek data kependudukan.</p></details>
+      <details><summary>Apakah foto saya diunggah ke internet?</summary>
+        <p>Tidak. CLI dan web lokal berjalan sepenuhnya di komputermu. Tidak ada jaringan yang dipakai saat memproses gambar.</p></details>
+      <details><summary>Bisa dipakai di HP?</summary>
+        <p>Sekarang untuk komputer (CLI dan browser di laptop). Versi PWA (jalan di browser HP) ada di roadmap; aplikasi Android menyusul bila memang diminta.</p></details>
+      <details><summary>Dokumen lain, seperti KK atau NPWP?</summary>
+        <p>Belum. Versi 0.2 baru mendukung KTP. KK, NPWP, SIM, dan paspor masuk roadmap.</p></details>
+      <details><summary>Kalau OCR salah baca?</summary>
+        <p>Gunakan <code class="inline">--manual x0,y0,x1,y1</code> untuk menambah kotak sendiri, atau <code class="inline">--preset semua</code> supaya lebih banyak yang ditutup. Selalu periksa hasil sebelum dikirim.</p></details>
+      <details><summary>Lisensi dan atribusi?</summary>
+        <p>MIT © 2026 Anak Terubuk Dev, kontributor redaksi. Bebas dipakai, diubah, dan dibagikan dengan tetap menyertakan lisensi.</p></details>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div>MIT © 2026 Anak Terubuk Dev, kontributor redaksi. Dibuat untuk komunitas Indonesia.</div>
+    <div style="display:flex;gap:18px;flex-wrap:wrap">
+      <a href="https://github.com/ardhyxtvalor24/redaksi" rel="noopener">GitHub</a>
+      <a href="https://github.com/ardhyxtvalor24/redaksi/blob/main/CHANGELOG.md" rel="noopener">Changelog</a>
+      <a href="https://github.com/ardhyxtvalor24/redaksi/blob/main/SECURITY.md" rel="noopener">Keamanan</a>
+      <a href="https://github.com/ardhyxtvalor24/redaksi/issues" rel="noopener">Laporkan bug</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var range = document.getElementById("range");
+  var after = document.getElementById("after");
+  var bar = document.getElementById("bar");
+  var knob = document.getElementById("knob");
+  if (!range || !after) return;
+  function update() {
+    var v = range.value + "%";
+    after.style.clipPath = "inset(0 0 0 " + v + ")";
+    if (bar) bar.style.left = v;
+    if (knob) knob.style.left = v;
+  }
+  range.addEventListener("input", update);
+  update();
+  document.documentElement.style.setProperty("--x", "50%");
+})();
+</script>
+</body>
+</html>
