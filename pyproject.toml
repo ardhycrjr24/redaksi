@@ -33,12 +33,12 @@ pdf = ["pymupdf>=1.24"]
 dev = ["pytest>=7", "ruff>=0.6"]
 
 [project.urls]
-Homepage = "https://github.com/ardhyxtvalor24/redaksi"
+Homepage = "https://github.com/ardhycrjr24/redaksi"
 Website = "https://redaksi.anakterubuk.web.id"
-Repository = "https://github.com/ardhyxtvalor24/redaksi"
-Issues = "https://github.com/ardhyxtvalor24/redaksi/issues"
-Changelog = "https://github.com/ardhyxtvalor24/redaksi/blob/main/CHANGELOG.md"
-Security = "https://github.com/ardhyxtvalor24/redaksi/security/policy"
+Repository = "https://github.com/ardhycrjr24/redaksi"
+Issues = "https://github.com/ardhycrjr24/redaksi/issues"
+Changelog = "https://github.com/ardhycrjr24/redaksi/blob/main/CHANGELOG.md"
+Security = "https://github.com/ardhycrjr24/redaksi/security/policy"
 
 [project.scripts]
 redaksi = "redaksi.cli:main"

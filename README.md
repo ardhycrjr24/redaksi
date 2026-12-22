@@ -1,7 +1,7 @@
 <h1 align="center">redaksi</h1>
 
 <p align="center">
-  <a href="https://github.com/ardhyxtvalor24/redaksi/actions/workflows/ci.yml"><img src="https://github.com/ardhyxtvalor24/redaksi/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/ardhycrjr24/redaksi/actions/workflows/ci.yml"><img src="https://github.com/ardhycrjr24/redaksi/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
   <a href="#pasang"><img src="https://img.shields.io/badge/python-3.9%20%7C%203.11%20%7C%203.13-blue.svg" alt="Python 3.9 | 3.11 | 3.13"></a>
   <a href="SECURITY.md"><img src="https://img.shields.io/badge/security-policy-green.svg" alt="Security Policy"></a>
