@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  core:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # ubuntu-latest (26.04) belum punya Python 3.9, jadi 3.9 pakai 22.04.
+          - python-version: "3.9"
+            os: ubuntu-22.04
+          - python-version: "3.11"
+            os: ubuntu-latest
+          - python-version: "3.13"
+            os: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install (tanpa OCR)
+        run: python -m pip install -e ".[dev]"
+      - name: Test
+        run: pytest -q
+      - name: Smoke test CLI (mode manual, tanpa OCR)
+        run: |
+          python -c "from redaksi.contoh import draw_ktp; draw_ktp('contoh.png')"
+          redaksi ktp contoh.png --manual 200,112,600,146 --out hasil.png
+          redaksi fields | head -5
+
+  ocr:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install (dengan OCR)
+        run: |
+          python -m pip install -e ".[ocr,dev]"
+          python -m pip install opencv-python-headless
+      - name: Test (termasuk OCR end-to-end)
+        run: pytest -q -k "ocr or Ocr"
