@@ -49,114 +49,89 @@ def parse_manual_box(value: str) -> Box:
     return Box(x0, y0, x1, y1, text="(manual)", conf=1.0)
 
 
-def resolve_selection(
-    sensor: str | Iterable[str] | None = None,
-    keep: str | Iterable[str] | None = None,
-    preset: str = "semua",
-) -> list[str]:
-    """Tentukan field yang akan disensor.
-
-    Prioritas: `sensor` > `keep` > `preset`.
-    `alamat` otomatis mencakup rt_rw, kel_desa, kecamatan.
-    """
+def resolve_selection(sensor=None, keep=None, preset="semua"):
     if sensor is not None:
-        # list kosong = tidak ada field otomatis (dipakai mode --manual saja)
-        names = F.parse_field_list(sensor)
-    elif keep is not None:
-        drop = set(F.parse_field_list(keep))
-        names = [f for f in F.FIELD_ORDER if f not in drop]
-    else:
-        names = list(F.PRESETS[preset])
-    return F.expand(names)
+        names = F.parse_field_list(sensor) if isinstance(sensor, str) else list(sensor)
+        return F.expand_fields(names)
+    if keep:
+        names = F.parse_field_list(keep) if isinstance(keep, str) else list(keep)
+        return F.expand_fields([f for f in F.FIELD_ORDER if f not in set(names)])
+    if preset not in F.PRESETS:
+        raise ValueError(f"preset tidak dikenal: {preset}. Pilih: {', '.join(F.PRESETS)}")
+    return list(F.PRESETS[preset])
 
 
-def _save(img: Image.Image, dst: Path) -> None:
-    dst.parent.mkdir(parents=True, exist_ok=True)
-    if dst.suffix.lower() in (".jpg", ".jpeg"):
-        img.convert("RGB").save(dst, quality=JPEG_QUALITY)
-    else:
-        img.save(dst)
-
-
-def redact_image(
-    src: str | Path,
-    dst: str | Path | None = None,
-    *,
-    sensor: str | Iterable[str] | None = None,
-    keep: str | Iterable[str] | None = None,
-    biarkan: str | Iterable[str] | None = None,
-    preset: str = "semua",
-    manual: Iterable[str] | None = None,
-    no_foto: bool = False,
-    padding: int = DEFAULT_PADDING,
-    backend: str = "auto",
-    dry_run: bool = False,
-) -> dict:
-    """Sensor satu gambar. Mengembalikan laporan (dict) yang juga bisa ditulis ke JSON.
-
-    Dengan ``dry_run=True`` deteksi tetap dijalankan, tetapi tidak ada file
-    output yang ditulis dan ``output`` pada laporan bernilai ``None``.
-    """
-    src = Path(src)
-    if not src.exists():
-        raise FileNotFoundError(str(src))
-    if dry_run and dst is not None:
-        raise ValueError("dst tidak dapat dipakai bersama dry_run")
-    dst = None if dry_run else (Path(dst) if dst else default_output_name(src))
-    if dst is not None and dst.resolve() == src.resolve():
-        raise ValueError("output tidak boleh menimpa file asli")
-    selected = resolve_selection(sensor, keep if keep is not None else biarkan, preset)
-    manual_boxes = [parse_manual_box(m) for m in (manual or [])]
-
-    img = Image.open(src)
-    img.load()
+def _fill_box(img, box, padding, fill):
     w, h = img.size
+    x0 = max(0, int(box.x0) - padding)
+    y0 = max(0, int(box.y0) - padding)
+    x1 = min(w, int(round(box.x1)) + padding)
+    y1 = min(h, int(round(box.y1)) + padding)
+    if x1 <= x0 or y1 <= y0:
+        return
+    ImageDraw.Draw(img).rectangle([x0, y0, x1, y1], fill=fill)
 
-    found: dict[str, list[Box]] = {}
-    used_backend = "none"
-    if selected:
-        boxes, used_backend = ocr_boxes(img, backend=backend)
-        cls: Classification = classify(boxes)
-        for name in selected:
-            if name == "foto":
-                continue
-            if cls.fields.get(name):
-                found[name] = cls.fields[name]
-        if "foto" in selected and not no_foto:
-            fb = detect_foto_box(img)
-            if fb is not None:
-                found["foto"] = [fb]
-    not_found = [f for f in selected if f not in found]
 
+def redact_image(src, out=None, *, sensor=None, keep=None, preset="semua", manual_boxes=None, foto=True, backend="auto", padding=DEFAULT_PADDING, fill=(0, 0, 0), dry_run=False, report_path=None):
+    src_p = Path(src)
+    if not src_p.exists():
+        raise FileNotFoundError(f"gambar tidak ditemukan: {src_p}")
+    if dry_run and out is not None:
+        raise ValueError("out tidak dapat dipakai bersama dry_run")
+    selected = resolve_selection(sensor=sensor, keep=keep, preset=preset)
+    if "foto" in selected and not foto:
+        selected = [f for f in selected if f != "foto"]
+    manual = [item if isinstance(item, Box) else parse_manual_box(item) for item in manual_boxes or []]
+    img = Image.open(src_p)
+    img.load()
+    size = img.size
+    text_fields = [f for f in selected if f != "foto"]
+    redacted = {}
+    backend_used = "none"
+    report = {}
+    if text_fields:
+        if not manual and backend == "none":
+            raise RuntimeError("tidak ada OCR dan tidak ada kotak manual: tidak ada yang bisa dideteksi")
+        boxes = ocr_boxes(img, backend=backend)
+        backend_used = "rapidocr" if backend in ("auto", "rapidocr") else backend
+        cls = classify(boxes)
+        for f in text_fields:
+            hits = cls.get(f)
+            if hits:
+                redacted[f] = hits
+        report["ocr_boxes"] = len(boxes)
+        report["unassigned_boxes"] = len(cls.unassigned)
+    else:
+        report["ocr_boxes"] = 0
+    if "foto" in selected:
+        fotobox = detect_foto_box(img)
+        if fotobox is not None:
+            redacted["foto"] = [fotobox]
+        backend_used = backend_used if backend_used != "none" else "heuristik"
+    out_p = None
     if not dry_run:
-        draw = ImageDraw.Draw(img)
-        for boxes in found.values():
-            for b in boxes:
-                draw.rectangle(
-                    [max(0, b.x0 - padding), max(0, b.y0 - padding),
-                     min(w, b.x1 + padding), min(h, b.y1 + padding)],
-                    fill="black",
-                )
-        for b in manual_boxes:
-            draw.rectangle([b.x0, b.y0, b.x1, b.y1], fill="black")
-        _save(img, dst)
-
-    total = sum(len(v) for v in found.values()) + len(manual_boxes)
-    report = {
-        "input": str(src),
-        "output": str(dst) if dst is not None else None,
-        "dry_run": dry_run,
-        "size": [w, h],
-        "backend": used_backend,
-        "selected": selected,
-        "redacted": sorted(found),
-        "not_found": not_found,
-        "boxes": total,
-        "manual_boxes": len(manual_boxes),
-        "details": {k: [b.as_dict() for b in v] for k, v in sorted(found.items())},
-    }
-    return report
-
-
-def write_report(report: dict, path: str | Path) -> None:
-    Path(path).write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+        canvas = Image.new(img.mode if img.mode in ("RGB", "L", "RGBA") else "RGB", img.size)
+        canvas.paste(img)
+        if canvas.mode == "RGBA":
+            canvas = canvas.convert("RGB")
+        for f in selected:
+            for b in redacted.get(f, []):
+                _fill_box(canvas, b, padding, fill)
+        for b in manual:
+            _fill_box(canvas, b, padding, fill)
+        out_p = Path(out) if out else default_output_name(src_p)
+        out_p.parent.mkdir(parents=True, exist_ok=True)
+        ext = out_p.suffix.lower()
+        if ext in (".jpg", ".jpeg"):
+            canvas.save(out_p, format="JPEG", quality=JPEG_QUALITY, optimize=True)
+        else:
+            canvas.save(out_p, format="PNG" if ext == ".png" else None)
+    not_found = [f for f in selected if f not in redacted and not (f == "foto" and not foto)]
+    if manual:
+        not_found = [f for f in not_found if f != "manual"]
+    report.update({"tool": "redaksi", "source": str(src_p), "output": str(out_p) if out_p else None, "dry_run": dry_run, "size": {"width": size[0], "height": size[1]}, "selected": selected, "redacted": {f: [b.as_dict() for b in boxes] for f, boxes in redacted.items()}, "manual": [b.as_dict() for b in manual], "not_found": not_found, "backend": backend_used, "padding": padding})
+    if report_path:
+        rp = Path(report_path)
+        rp.parent.mkdir(parents=True, exist_ok=True)
+        rp.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    return RedactResult(source=str(src_p), output=str(out_p) if out_p else None, selected=selected, not_found=not_found, redacted=redacted, manual=manual, size=size, backend=backend_used, dry_run=dry_run, report=report)
