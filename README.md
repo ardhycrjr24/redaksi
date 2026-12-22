@@ -1,19 +1,23 @@
-# redaksi
+<h1 align="center">redaksi</h1>
 
-[![CI](https://github.com/ardhyxtvalor24/redaksi/actions/workflows/ci.yml/badge.svg)](https://github.com/ardhyxtvalor24/redaksi/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Python](https://img.shields.io/badge/python-3.9%20%7C%203.11%20%7C%203.13-blue.svg)](#pasang)
-[![Security Policy](https://img.shields.io/badge/security-policy-green.svg)](SECURITY.md)
-[![Website](https://img.shields.io/badge/situs-redaksi.anakterubuk.web.id-0f766e.svg)](https://redaksi.anakterubuk.web.id)
+<p align="center">
+  <a href="https://github.com/ardhyxtvalor24/redaksi/actions/workflows/ci.yml"><img src="https://github.com/ardhyxtvalor24/redaksi/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
+  <a href="#pasang"><img src="https://img.shields.io/badge/python-3.9%20%7C%203.11%20%7C%203.13-blue.svg" alt="Python 3.9 | 3.11 | 3.13"></a>
+  <a href="SECURITY.md"><img src="https://img.shields.io/badge/security-policy-green.svg" alt="Security Policy"></a>
+  <a href="https://redaksi.anakterubuk.web.id"><img src="https://img.shields.io/badge/situs-redaksi.anakterubuk.web.id-0f766e.svg" alt="Situs"></a>
+</p>
 
-Tutup data pribadi di foto KTP (NIK, nama, alamat, dan lainnya) sebelum fotonya dikirim ke
-orang lain. Jalan **offline** di komputermu: foto tidak diunggah ke mana pun.
+<p align="center">
+  Tutup data pribadi di foto KTP (NIK, nama, alamat, dan lainnya) sebelum fotonya dikirim ke orang lain.<br>
+  Jalan <strong>offline</strong> di komputermu: foto tidak diunggah ke mana pun.
+</p>
 
-Situs: <https://redaksi.anakterubuk.web.id> (sumber ada di `site/`).
+<p align="center">
+  <img src="docs/demo.gif" alt="demo redaksi" width="720">
+</p>
 
-![demo redaksi](docs/demo.gif)
-
-*KTP pada contoh di atas adalah KTP sintetis buatan `redaksi.contoh`, bukan data asli siapa pun.*
+<p align="center"><sub>KTP pada contoh di atas adalah KTP sintetis buatan <code>redaksi.contoh</code>, bukan data asli siapa pun.</sub></p>
 
 ## Apa ini
 
