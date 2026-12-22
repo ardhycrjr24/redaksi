@@ -1,5 +1,8 @@
 # redaksi
 
+[![CI](https://github.com/ardhyxtvalor24/redaksi/actions/workflows/ci.yml/badge.svg)](https://github.com/ardhyxtvalor24/redaksi/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 Tutup data pribadi di foto KTP (NIK, nama, alamat, dan lainnya) sebelum fotonya dikirim ke
 orang lain. Jalan **offline** di komputermu: foto tidak diunggah ke mana pun.
 
