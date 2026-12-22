@@ -1,6 +1,5 @@
 """Tests for --dry-run: report what would be redacted, write no output file."""
 import json
-from unittest.mock import patch
 
 import pytest
 from PIL import Image
@@ -17,15 +16,16 @@ def _image(tmp_path):
 
 def test_redact_image_dry_run_writes_no_file(tmp_path):
     src = _image(tmp_path)
-    report = redact_image(src, sensor=[], manual=["10,10,60,40"], dry_run=True)
-    assert report["dry_run"] is True
-    assert report["output"] is None
-    assert report["boxes"] == 1
-    assert report["manual_boxes"] == 1
+    result = redact_image(src, sensor=[], manual_boxes=["10,10,60,40"], dry_run=True)
+    assert result.dry_run is True
+    assert result.output is None
+    assert result.report["dry_run"] is True
+    assert result.report["output"] is None
+    assert len(result.manual) == 1
     assert list(tmp_path.iterdir()) == [src]
 
 
-def test_redact_image_dry_run_rejects_destination(tmp_path):
+def test_redact_image_dry_run_rejects_out(tmp_path):
     src = _image(tmp_path)
     with pytest.raises(ValueError):
         redact_image(src, tmp_path / "out.png", sensor=[], dry_run=True)
@@ -34,12 +34,12 @@ def test_redact_image_dry_run_rejects_destination(tmp_path):
 
 def test_cli_dry_run_reports_without_writing(tmp_path, capsys):
     src = _image(tmp_path)
-    fake = {"input": str(src), "output": None, "dry_run": True,
-            "redacted": ["nik", "nama"], "not_found": [], "boxes": 2}
-    with patch("redaksi.cli.redact_image", return_value=fake) as redact:
-        assert main(["ktp", str(src), "--dry-run", "--json"]) == 0
-    assert redact.call_args.kwargs["dry_run"] is True
-    assert json.loads(capsys.readouterr().out)[0]["output"] is None
+    rc = main(["ktp", str(src), "--manual", "10,10,60,40", "--dry-run", "--json"])
+    assert rc == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["dry_run"] is True
+    assert report["output"] is None
+    assert len(report["manual"]) == 1
     assert list(tmp_path.iterdir()) == [src]
 
 
