@@ -28,7 +28,7 @@ jobs:
         with:
           apiToken: ${{ env.CF_API_TOKEN }}
           accountId: ${{ env.CF_ACCOUNT_ID }}
-          command: pages deploy site --project-name=redaksi-ktp --branch=main
+          command: pages deploy site --project-name=redaksi --branch=main
 
       - name: Catatan bila secret belum ada
         if: ${{ env.CF_API_TOKEN == '' }}
